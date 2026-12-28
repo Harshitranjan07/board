@@ -8,7 +8,8 @@ export type ByteRange = { start: number; end: number }
  * the whole file, and a player that asked for one part takes it.
  */
 export function byteRange(header: string | null | undefined, size: number): ByteRange | 'unsatisfiable' | null {
-  const asked = header?.trim().match(/^bytes\s*=\s*(\d*)\s*-\s*(\d*)$/i)
+  // No room for spaces inside, as the header's grammar has none: with it, a long run of them takes quadratic time to refuse.
+  const asked = header?.trim().match(/^bytes=(\d*)-(\d*)$/i)
   if (!asked) return null
   const [first, last] = [asked[1]!, asked[2]!]
   if (first === '' && last === '') return null
