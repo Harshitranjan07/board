@@ -1,5 +1,12 @@
 # vboard
 
+## 0.88.1
+
+### Patch Changes
+
+- e3b7f9f: `read --channel` now says that `read` takes one channel or message ID as an argument, with the command to run.
+- 30dc08e: On a local board, a schedule that starts threads in a channel now goes with the channel when it's renamed, as on Vercel's board: it sends at the new path, and only those who read the channel there see it. Before, it stayed at the old path, and its next send made a new channel there.
+
 ## 0.88.0
 
 ### Minor Changes
