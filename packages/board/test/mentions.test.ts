@@ -41,6 +41,17 @@ describe('extractMentions', () => {
     ])
   })
 
+  it('reads and replaces mentions through many JSON blocks in one pass', () => {
+    // Mentions in tilde-fenced data do not count. Keep the offsets in the original
+    // message, even with a large number of blocks between real mentions.
+    const blocks = '~~~json#event@1\n{"message":"@[slack:T1:HIDDEN] @ghost"}\n~~~\n'.repeat(8000)
+    const text = `@[slack:T1:FIRST]\n${blocks}@[slack:T1:LAST]`
+    const started = performance.now()
+    expect(mentionedActors(text)).toEqual(['slack:T1:FIRST', 'slack:T1:LAST'])
+    expect(replaceMentions(text, () => '@ada')).toBe(`@ada\n${blocks}@ada`)
+    expect(performance.now() - started).toBeLessThan(1500)
+  }, 20000)
+
   it('takes an exact mention left open as text: it names nobody, and a handle after it or in it still counts', () => {
     expect(extractMentions('cc @[slack:T0123:U0456 and @ada')).toEqual([{ kind: 'handle', handle: 'ada' }])
     expect(extractMentions('@[slack:T0123 @[slack:T0123:U0456]')).toEqual([{ kind: 'actor', actor: 'slack:T0123:U0456' }])

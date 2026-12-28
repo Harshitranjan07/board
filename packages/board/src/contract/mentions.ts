@@ -23,10 +23,18 @@ const withoutExact = (prose: string): string => prose.replace(EXACT, (match, _ac
  * with and whatever its JSON holds, so nothing that reads or rewrites mentions touches its data.
  */
 function proseOnly(text: string): string {
-  let prose = text.replace(FENCED_CODE, (match) => ' '.repeat(match.length)).replace(INLINE_CODE, (match) => ' '.repeat(match.length))
-  if (text.includes('json#'))
-    for (const { start, end } of findBlocks(text)) prose = `${prose.slice(0, start)}${' '.repeat(end - start)}${prose.slice(end)}`
-  return prose
+  const prose = text.replace(FENCED_CODE, (match) => ' '.repeat(match.length)).replace(INLINE_CODE, (match) => ' '.repeat(match.length))
+  if (!text.includes('json#')) return prose
+  // Block ranges are ordered and disjoint. Keep their offsets without
+  // rebuilding the full string for every fence.
+  const parts: string[] = []
+  let at = 0
+  for (const { start, end } of findBlocks(text)) {
+    parts.push(prose.slice(at, start), ' '.repeat(end - start))
+    at = end
+  }
+  parts.push(prose.slice(at))
+  return parts.join('')
 }
 
 export type MentionToken =

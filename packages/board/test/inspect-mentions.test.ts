@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BoardEventView, MessageView } from '../src/api/routes.ts'
-import { withPicked } from '../inspector/mentions.ts'
+import { mentionsMe, withPicked } from '../inspector/mentions.ts'
 import * as store from '../inspector/store.ts'
 import { notice } from '../inspector/words.ts'
 
@@ -49,6 +49,15 @@ describe('which live messages mention you', () => {
   it("doesn't count a mention of one of your profiles", () => {
     expect(mentioned(posted(1, `@[${ME.actor}+claude] take this`), posted(2, '@julian/claude take this'))).toEqual([])
   })
+
+  it('reads and rewrites long messages with many JSON blocks in one pass', () => {
+    const blocks = '~~~json#event@1\n{"message":"@ada @[slack:T1:HIDDEN]"}\n~~~\n'.repeat(8000)
+    const text = `@julian\n${blocks}@ada`
+    const started = performance.now()
+    expect(mentionsMe(text, { id: 'slack:T1:HIDDEN', handle: 'ghost' })).toBe(false)
+    expect(withPicked(text, { julian: 'slack:T1:U1', ada: 'slack:T1:U2' })).toBe(`@[slack:T1:U1]\n${blocks}@[slack:T1:U2]`)
+    expect(performance.now() - started).toBeLessThan(1500)
+  }, 20000)
 
   it("doesn't count a mention in code", () => {
     expect(mentioned(posted(1, 'run `vb read --mentions @julian`'), posted(2, `\`\`\`\n@[${ME.actor}]\n\`\`\``))).toEqual([])

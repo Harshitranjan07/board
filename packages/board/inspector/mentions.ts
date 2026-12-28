@@ -19,9 +19,18 @@ export type Mention = { kind: 'handle'; handle: string } | { kind: 'actor'; acto
 
 /** `text` with its code blanked out, a block's fence included, so nothing inside one counts. */
 function proseOnly(text: string): string {
-  let prose = text.replace(FENCED_CODE, (match) => ' '.repeat(match.length)).replace(INLINE_CODE, (match) => ' '.repeat(match.length))
-  if (text.includes('json#')) for (const { start, end } of findBlocks(text)) prose = `${prose.slice(0, start)}${' '.repeat(end - start)}${prose.slice(end)}`
-  return prose
+  const prose = text.replace(FENCED_CODE, (match) => ' '.repeat(match.length)).replace(INLINE_CODE, (match) => ' '.repeat(match.length))
+  if (!text.includes('json#')) return prose
+  // Block ranges are ordered and disjoint. Keep their offsets without
+  // rebuilding the full string for every fence.
+  const parts: string[] = []
+  let at = 0
+  for (const { start, end } of findBlocks(text)) {
+    parts.push(prose.slice(at, start), ' '.repeat(end - start))
+    at = end
+  }
+  parts.push(prose.slice(at))
+  return parts.join('')
 }
 
 /** Each mention in `text`, in the order it's written, with where it is. */
